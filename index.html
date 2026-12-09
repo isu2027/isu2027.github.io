@@ -801,12 +801,12 @@ document.querySelectorAll('form.af').forEach(f => {
     if (!ok && body) { setSt('busy', spin + 'Still sending, trying again…'); await new Promise(r => setTimeout(r, 1500)); ok = await send(); if (ok === 'dup') ok = true; /* the first try did arrive */ }
     window.removeEventListener('beforeunload', leaveWarn);
     if (ok) {
-      setSt('ok', '✓ Delivered. Your details and file have reached the organizers. You can close this page.');
+      setSt('ok', '✓ Delivered. Your details and file have reached the organisers. You can close this page.');
       return;
     }
     // Could not deliver: tell the applicant clearly and give two ways to finish.
     const mail = 'mailto:isu2027@pharmatechuni.uz?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(
-      'Dear Organizing Committee,\n\nThe website could not send my abstract, so I am sending it by e-mail. My abstract file is attached.\n\nReference: ' + ref + '\n'
+      'Dear Organising Committee,\n\nThe website could not send my abstract, so I am sending it by e-mail. My abstract file is attached.\n\nReference: ' + ref + '\n'
       + Object.entries(rec).filter(([k]) => !/^(reference|fileName)$/.test(k)).map(([k, val]) => k + ': ' + val).join('\n') + '\n');
     setSt('err', '<b>Your application has not been sent yet.</b> The connection failed. '
       + '<button type="button" class="btn af-finish">Try again</button><br>'
@@ -814,7 +814,7 @@ document.querySelectorAll('form.af').forEach(f => {
     const tb = st && st.querySelector('.af-finish');
     if (tb) tb.onclick = async () => {
       setSt('busy', spin + 'Sending your details and file…');
-      if (await send()) setSt('ok', '✓ Delivered. Your details and file have reached the organizers. You can close this page.');
+      if (await send()) setSt('ok', '✓ Delivered. Your details and file have reached the organisers. You can close this page.');
       else { setSt('err', '<b>Your application has not been sent yet.</b> Please <a href="' + esc(mail) + '">send it by e-mail to isu2027@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.'); }
     };
   });
