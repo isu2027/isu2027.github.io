@@ -646,7 +646,7 @@ h1,h2,h3,.pd-date{font-family:"Source Serif 4",Georgia,"Times New Roman",serif!i
 }
 </script>
 <script id="abstract-form-js">
-/* form-version: 15 (Cloudflare relay + Resend; one application per person; messages name the receiving address) */
+/* form-version: 16 (Cloudflare relay + Resend; one application per person; contact isu2027@; track name for OneDrive folders) */
 /* Abstract form: details + abstract file (.docx or .pdf) are sent together as ONE e-mail to the organizers
    (data-to = organizer e-mail, data-endpoint = the conference's sending address on Cloudflare), under a reference number.
    The applicant sees the reference number on the page at once and "Delivered" about a second later. */
@@ -698,7 +698,7 @@ document.querySelectorAll('form.af').forEach(f => {
   f.addEventListener('change', e => { if (e.target.checkValidity && e.target.checkValidity()) e.target.removeAttribute('aria-invalid'); });
 
   // One application per person: the sending address remembers e-mails and phone numbers that have applied.
-  const DUP_MSG = 'This e-mail address or phone number has already been used to apply. Each person can apply only once. To change something in your application, please write to ' + 'isu2027@pharmatechuni.uz' + '.';
+  const DUP_MSG = 'This e-mail address or phone number has already been used to apply. Each person can apply only once. To change something in your application, please write to isu2027@pharmatechuni.uz.';
   let dup = false;
   const checkDup = async () => {
     const endpoint = (f.dataset.endpoint || '').trim();
@@ -744,7 +744,9 @@ document.querySelectorAll('form.af').forEach(f => {
     const fname = [v('track'), v('format'), surname, ref].join('_') + ext;
 
     // The e-mail: a table of answers, the file renamed Track_Format_Surname_REF.docx, and one data line for Excel.
-    const rec = {reference: ref, fileName: fname};
+    const trackSel = f.elements.track;
+    const trackName = trackSel && trackSel.selectedIndex > 0 ? trackSel.options[trackSel.selectedIndex].text.trim() : v('track');
+    const rec = {reference: ref, fileName: fname, trackName};
     let rows = '<tr><th align="left">Reference</th><td><b>' + ref + '</b></td></tr>';
     for (const el of f.elements) {
       if (!el.name || el.name[0] === '_' || el.type === 'file' || el.type === 'submit') continue;
@@ -799,12 +801,12 @@ document.querySelectorAll('form.af').forEach(f => {
     if (!ok && body) { setSt('busy', spin + 'Still sending, trying again…'); await new Promise(r => setTimeout(r, 1500)); ok = await send(); if (ok === 'dup') ok = true; /* the first try did arrive */ }
     window.removeEventListener('beforeunload', leaveWarn);
     if (ok) {
-      setSt('ok', '✓ Delivered. Your details and file have reached the organisers. You can close this page.');
+      setSt('ok', '✓ Delivered. Your details and file have reached the organizers. You can close this page.');
       return;
     }
     // Could not deliver: tell the applicant clearly and give two ways to finish.
     const mail = 'mailto:isu2027@pharmatechuni.uz?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(
-      'Dear Organising Committee,\n\nThe website could not send my abstract, so I am sending it by e-mail. My abstract file is attached.\n\nReference: ' + ref + '\n'
+      'Dear Organizing Committee,\n\nThe website could not send my abstract, so I am sending it by e-mail. My abstract file is attached.\n\nReference: ' + ref + '\n'
       + Object.entries(rec).filter(([k]) => !/^(reference|fileName)$/.test(k)).map(([k, val]) => k + ': ' + val).join('\n') + '\n');
     setSt('err', '<b>Your application has not been sent yet.</b> The connection failed. '
       + '<button type="button" class="btn af-finish">Try again</button><br>'
@@ -812,12 +814,13 @@ document.querySelectorAll('form.af').forEach(f => {
     const tb = st && st.querySelector('.af-finish');
     if (tb) tb.onclick = async () => {
       setSt('busy', spin + 'Sending your details and file…');
-      if (await send()) setSt('ok', '✓ Delivered. Your details and file have reached the organisers. You can close this page.');
+      if (await send()) setSt('ok', '✓ Delivered. Your details and file have reached the organizers. You can close this page.');
       else { setSt('err', '<b>Your application has not been sent yet.</b> Please <a href="' + esc(mail) + '">send it by e-mail to isu2027@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.'); }
     };
   });
 });
 </script>
+
 
 
 

@@ -831,7 +831,7 @@ const BLOCKS_CSS = `/* Blocks added with the Website Editor */
 .af-msg.ok{display:block;background:#eaf6e4;color:#1d5a36}
 .af-msg.err{display:block;background:#fdecea;color:#8a1c14}
 @media (max-width:820px){.af-grid,.af-grid.two{grid-template-columns:minmax(0,1fr)}}`;
-const FORM_JS = `/* form-version: 15 (Cloudflare relay + Resend; one application per person; messages name the receiving address) */
+const FORM_JS = `/* form-version: 16 (Cloudflare relay + Resend; one application per person; contact isu2027@; track name for OneDrive folders) */
 /* Abstract form: details + abstract file (.docx or .pdf) are sent together as ONE e-mail to the organizers
    (data-to = organizer e-mail, data-endpoint = the conference's sending address on Cloudflare), under a reference number.
    The applicant sees the reference number on the page at once and "Delivered" about a second later. */
@@ -852,7 +852,7 @@ document.querySelectorAll('form.af').forEach(f => {
   // Deadline passed: close the form automatically.
   const dl = Date.parse(f.dataset.deadline || '');
   if (dl && Date.now() > dl) {
-    f.innerHTML = '<div class="af-sec">Submission is closed</div><p>The abstract deadline has passed. For questions, please write to <a href="mailto:info@pharmatechuni.uz">info@pharmatechuni.uz</a>.</p>';
+    f.innerHTML = '<div class="af-sec">Submission is closed</div><p>The abstract deadline has passed. For questions, please write to <a href="mailto:isu2027@pharmatechuni.uz">isu2027@pharmatechuni.uz</a>.</p>';
     return;
   }
 
@@ -883,7 +883,7 @@ document.querySelectorAll('form.af').forEach(f => {
   f.addEventListener('change', e => { if (e.target.checkValidity && e.target.checkValidity()) e.target.removeAttribute('aria-invalid'); });
 
   // One application per person: the sending address remembers e-mails and phone numbers that have applied.
-  const DUP_MSG = 'This e-mail address or phone number has already been used to apply. Each person can apply only once. To change something in your application, please write to ' + ((f.dataset.to || '').trim() || 'info@pharmatechuni.uz') + '.';
+  const DUP_MSG = 'This e-mail address or phone number has already been used to apply. Each person can apply only once. To change something in your application, please write to isu2027@pharmatechuni.uz.';
   let dup = false;
   const checkDup = async () => {
     const endpoint = (f.dataset.endpoint || '').trim();
@@ -918,7 +918,7 @@ document.querySelectorAll('form.af').forEach(f => {
       first.focus();
       return;
     }
-    if (!/^https:\\/\\//.test(endpoint) || !/@/.test(to)) return show('err', 'Submission is not open yet. Please try again later or write to info@pharmatechuni.uz.');
+    if (!/^https:\\/\\//.test(endpoint) || !/@/.test(to)) return show('err', 'Submission is not open yet. Please try again later or write to isu2027@pharmatechuni.uz.');
     if (f.elements._honey && f.elements._honey.value) return;
     if (dup) { show('err', DUP_MSG); (f.elements.email || f).focus(); return; }
     const v = n => ((f.elements[n] || {}).value || '').trim();
@@ -929,7 +929,9 @@ document.querySelectorAll('form.af').forEach(f => {
     const fname = [v('track'), v('format'), surname, ref].join('_') + ext;
 
     // The e-mail: a table of answers, the file renamed Track_Format_Surname_REF.docx, and one data line for Excel.
-    const rec = {reference: ref, fileName: fname};
+    const trackSel = f.elements.track;
+    const trackName = trackSel && trackSel.selectedIndex > 0 ? trackSel.options[trackSel.selectedIndex].text.trim() : v('track');
+    const rec = {reference: ref, fileName: fname, trackName};
     let rows = '<tr><th align="left">Reference</th><td><b>' + ref + '</b></td></tr>';
     for (const el of f.elements) {
       if (!el.name || el.name[0] === '_' || el.type === 'file' || el.type === 'submit') continue;
@@ -988,17 +990,17 @@ document.querySelectorAll('form.af').forEach(f => {
       return;
     }
     // Could not deliver: tell the applicant clearly and give two ways to finish.
-    const mail = 'mailto:info@pharmatechuni.uz?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(
+    const mail = 'mailto:isu2027@pharmatechuni.uz?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(
       'Dear Organizing Committee,\\n\\nThe website could not send my abstract, so I am sending it by e-mail. My abstract file is attached.\\n\\nReference: ' + ref + '\\n'
       + Object.entries(rec).filter(([k]) => !/^(reference|fileName)$/.test(k)).map(([k, val]) => k + ': ' + val).join('\\n') + '\\n');
     setSt('err', '<b>Your application has not been sent yet.</b> The connection failed. '
       + '<button type="button" class="btn af-finish">Try again</button><br>'
-      + 'If it still does not work, <a href="' + esc(mail) + '">send it by e-mail to info@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.');
+      + 'If it still does not work, <a href="' + esc(mail) + '">send it by e-mail to isu2027@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.');
     const tb = st && st.querySelector('.af-finish');
     if (tb) tb.onclick = async () => {
       setSt('busy', spin + 'Sending your details and file…');
       if (await send()) setSt('ok', '✓ Delivered. Your details and file have reached the organizers. You can close this page.');
-      else { setSt('err', '<b>Your application has not been sent yet.</b> Please <a href="' + esc(mail) + '">send it by e-mail to info@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.'); }
+      else { setSt('err', '<b>Your application has not been sent yet.</b> Please <a href="' + esc(mail) + '">send it by e-mail to isu2027@pharmatechuni.uz</a> and attach your abstract file. Your reference number is ' + ref + '.'); }
     };
   });
 });`;
@@ -1078,7 +1080,8 @@ async function upgradeBlocks() {
       if (mail && !fm.getAttribute('data-to')) fm.setAttribute('data-to', mail);
       if (ep) { fm.setAttribute('data-endpoint', ''); changed = true; } } });
   { const st = S.src.getElementById('resp-css'); if (!st || st.textContent !== RESP_CSS) { ensureStyle('resp-css', RESP_CSS); changed = true; } }
-  { const st = S.src.getElementById('classic-css'); if (!st || st.textContent !== CLASSIC_CSS) { ensureStyle('classic-css', CLASSIC_CSS); changed = true; } }
+  // The look (fonts, plain sections) is added once; later hand edits to it (e.g. on GitHub) are kept.
+  if (!S.src.getElementById('classic-css')) { ensureStyle('classic-css', CLASSIC_CSS); changed = true; }
   if (changed) { commit(); render(); }
   const fixed = await fixOldLayouts();
   if (changed || fixed) toast('Updated the page to the newest version of its blocks' + (fixed ? ' and made the moved or resized items fit every screen size' : '') + '. Press Publish to put it live.', 6000);
