@@ -343,6 +343,16 @@ h1,h2,h3,.pd-date{font-family:"Source Serif 4",Georgia,"Times New Roman",serif!i
 .band.tint{background:#f9faf9!important}
 @media (max-width:760px){h1{font-size:32px!important}}
 </style>
+<style id="coauthors-css">
+.co-list{display:grid;gap:10px}
+.co-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 46px;gap:10px;align-items:center}
+.co-row .co-btn{min-height:46px;height:46px;width:46px;padding:0;border:1px solid var(--green,#033625);border-radius:4px;background:#fff;color:var(--green,#033625);font:600 24px/1 "Source Sans 3",sans-serif;cursor:pointer}
+.co-row .co-btn:hover{background:var(--green,#033625);color:#fff}
+.co-row .co-btn.del{border-color:var(--red,#b20e12);color:var(--red,#b20e12)}
+.co-row .co-btn.del:hover{background:var(--red,#b20e12);color:#fff}
+.co-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:560px){.co-list{gap:18px}.co-row{grid-template-columns:minmax(0,1fr) 46px}.co-row .co-aff{grid-column:1/2}.co-row .co-btn{grid-row:1/3;grid-column:2;align-self:center}}
+</style>
 </head>
 <body>
 
@@ -506,7 +516,7 @@ h1,h2,h3,.pd-date{font-family:"Source Serif 4",Georgia,"Times New Roman",serif!i
         <div class="af-sec">Abstract</div>
         <div class="af-grid two">
           <div class="af-f wide"><label for="af-title">Title of the abstract <span class="req">*</span></label><input type="text" id="af-title" name="title" required=""></div>
-          <div class="af-f wide"><label for="af-coauthors">Co-authors</label><input type="text" id="af-coauthors" name="coauthors" placeholder="Names and universities, separated by commas"></div>
+          <div class="af-f wide co-wrap"><label for="af-co-name-1">Co-authors</label><label for="af-coauthors" hidden>Co-authors</label><input type="hidden" id="af-coauthors" name="coauthors"><div class="co-list"></div></div>
           <div class="af-f"><label for="af-track">Track <span class="req">*</span></label><select id="af-track" name="track" required=""><option value="">Choose…</option><option value="PharmSci">Pharmaceutical Sciences</option><option value="LifeSci">Life Sciences</option><option value="Business">Business Management</option><option value="DataScience">Data Science</option></select></div>
           <div class="af-f"><label for="af-format">Presentation format <span class="req">*</span></label><select id="af-format" name="format" required=""><option value="">Choose…</option><option>Oral</option><option>Poster</option><option>Online</option></select></div>
           <div class="af-f wide">
@@ -842,4 +852,43 @@ document.querySelectorAll('form.af').forEach(f => {
 
 
 
+<script id="coauthors-js">
+/* Co-authors: one row per person (name + affiliation), "+" adds a row, "−" removes it.
+   The rows are combined into the single "coauthors" field as "Name (Affiliation); Name (Affiliation)",
+   so the e-mail and the data line keep the same structure as before. */
+document.querySelectorAll('form.af .co-wrap').forEach(wrap => {
+  const list = wrap.querySelector('.co-list'), hidden = wrap.querySelector('input[name=coauthors]');
+  let n = 0;
+  const sync = () => {
+    const rows = [...list.querySelectorAll('.co-row')];
+    hidden.value = rows.map(r => {
+      const nm = r.querySelector('.co-name').value.trim(), af = r.querySelector('.co-aff').value.trim();
+      r.querySelector('.co-aff').required = !!nm; r.querySelector('.co-name').required = !!af;
+      return nm ? (af ? nm + ' (' + af + ')' : nm) : '';
+    }).filter(Boolean).join('; ');
+    rows.forEach((r, i) => {
+      r.querySelector('.co-name').setAttribute('aria-label', 'Co-author ' + (i + 1) + ' name');
+      r.querySelector('.co-aff').setAttribute('aria-label', 'Co-author ' + (i + 1) + ' affiliation');
+      r.querySelectorAll('label')[0].textContent = 'Co-author ' + (i + 1) + ' name';
+      r.querySelectorAll('label')[1].textContent = 'Co-author ' + (i + 1) + ' affiliation';
+    });
+  };
+  const add = focus => {
+    n++;
+    const first = !list.children.length, row = document.createElement('div');
+    row.className = 'co-row';
+    row.innerHTML = '<label class="co-sr" for="af-co-name-' + n + '"></label><input type="text" class="co-name" id="af-co-name-' + n + '" placeholder="Full name" autocomplete="off">'
+      + '<label class="co-sr" for="af-co-aff-' + n + '"></label><input type="text" class="co-aff" id="af-co-aff-' + n + '" placeholder="Affiliation (university, department)" autocomplete="off">'
+      + (first ? '<button type="button" class="co-btn add" aria-label="Add another co-author" title="Add another co-author">+</button>'
+               : '<button type="button" class="co-btn del" aria-label="Remove this co-author" title="Remove this co-author">−</button>');
+    list.appendChild(row);
+    if (first) row.querySelector('.add').onclick = () => add(true);
+    else row.querySelector('.del').onclick = () => { const prev = row.previousElementSibling; row.remove(); sync(); prev && prev.querySelector('.co-name').focus(); };
+    row.addEventListener('input', sync);
+    sync();
+    if (focus) row.querySelector('.co-name').focus();
+  };
+  add(false);
+});
+</script>
 </body></html>
